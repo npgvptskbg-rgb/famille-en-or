@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Une Famille en Or - Quiz Amis</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --gold: #f59e0b;
+    --blue: #3b82f6;
+    --green: #10b981;
+    --red: #ef4444;
+    --text: #f1f5f9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container { max-width: 900px; margin: 0 auto; }
+  header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+  h1 {
+    font-size: 2.5rem;
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
+    margin-bottom: 10px;
+  }
+  .subtitle { color: #94a3b8; font-size: 1.1rem; }
+  .question-nav {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .question-nav button {
+    background: var(--card);
+    color: var(--text);
+    border: 2px solid #334155;
+    padding: 10px 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.2s;
+  }
+  .question-nav button.active, .question-nav button:hover {
+    background: var(--gold);
+    color: #000;
+    border-color: var(--gold);
+  }
+  .question-title {
+    text-align: center;
+    font-size: 1.8rem;
+    margin: 20px 0;
+    color: var(--gold);
+    min-height: 60px;
+  }
+  .board {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 30px 0;
+  }
+  .slot {
+    background: linear-gradient(90deg, #1e3a8a, #1e40af);
+    border: 3px solid #3b82f6;
+    border-radius: 16px;
+    height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 30px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  }
+  .slot:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4); }
+  .slot.revealed {
+    background: linear-gradient(90deg, #065f46, #047857);
+    border-color: var(--green);
+    cursor: default;
+  }
+  .slot .place {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--gold);
+    min-width: 50px;
+  }
+  .slot .content {
+    flex: 1;
+    text-align: center;
+    font-size: 1.8rem;
+    font-weight: bold;
+  }
+  .slot .points {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--gold);
+    min-width: 80px;
+    text-align: right;
+  }
+  .slot.hidden .content, .slot.hidden .points { visibility: hidden; }
+  .slot.hidden::after {
+    content: "???";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 2rem;
+    color: rgba(255,255,255,0.4);
+  }
+  .scores {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 30px;
+    gap: 20px;
+  }
+  .team {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    flex: 1;
+    border: 2px solid #334155;
+  }
+  .team h3 { color: var(--gold); margin-bottom: 10px; }
+  .team .score { font-size: 3rem; font-weight: bold; }
+  .controls {
+    text-align: center;
+    margin-top: 20px;
+  }
+  button.reset {
+    background: var(--red);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-size: 1rem;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  .instructions {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 20px;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 0.95rem;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🌟 UNE FAMILLE EN OR 🌟</h1>
+    <p class="subtitle">Clique sur une place pour dévoiler le nom et les points</p>
+  </header>
+
+  <div class="instructions">
+    Règle : L’équipe propose un nom. Si c’est le bon pour une place, tu cliques dessus pour le révéler et ajouter les points.
+  </div>
+
+  <div class="question-nav" id="nav"></div>
+  <div class="question-title" id="questionTitle"></div>
+  <div class="board" id="board"></div>
+
+  <div class="scores">
+    <div class="team">
+      <h3>Équipe 1</h3>
+      <div class="score" id="score1">0</div>
+    </div>
+    <div class="team">
+      <h3>Équipe 2</h3>
+      <div class="score" id="score2">0</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="reset" onclick="resetScores()">Remettre les scores à zéro</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    title: "1. Si une bagarre éclate, qui se bat en premier ?",
+    answers: [
+      { name: "Laura", points: 40 },
+      { name: "Hamed", points: 28 },
+      { name: "Emeline", points: 17 },
+      { name: "Laurine", points: 11 },
+      { name: "Alexandre", points: 4 }
+    ]
+  },
+  {
+    title: "2. Qui cuisine le mieux ?",
+    answers: [
+      { name: "Laura", points: 41 },
+      { name: "Luc", points: 29 },
+      { name: "Laurine", points: 17 },
+      { name: "Emeline", points: 10 },
+      { name: "Hamed", points: 3 }
+    ]
+  },
+  {
+    title: "3. Qui tient le moins l’alcool ?",
+    answers: [
+      { name: "Mathilde", points: 41 },
+      { name: "Emeline", points: 30 },
+      { name: "Laurine", points: 17 },
+      { name: "Luc", points: 8 },
+      { name: "Hamed", points: 4 }
+    ]
+  },
+  {
+    title: "4. Qui fait le mieux l’amour ?",
+    answers: [
+      { name: "Laurine", points: 36 },
+      { name: "Laura", points: 27 },
+      { name: "Clément", points: 19 },
+      { name: "Emeline", points: 12 },
+      { name: "Luc", points: 6 }
+    ]
+  },
+  {
+    title: "5. Qui est le plus romantique ?",
+    answers: [
+      { name: "Clément", points: 40 },
+      { name: "Emeline", points: 28 },
+      { name: "Mathilde", points: 19 },
+      { name: "Laura", points: 9 },
+      { name: "Luc", points: 4 }
+    ]
+  },
+  {
+    title: "6. Qui va mourir en premier ?",
+    answers: [
+      { name: "Hamed", points: 40 },
+      { name: "Alexandre", points: 28 },
+      { name: "Clément", points: 17 },
+      { name: "Laura", points: 10 },
+      { name: "Laurine", points: 5 }
+    ]
+  },
+  {
+    title: "7. Qui est le plus sportif ?",
+    answers: [
+      { name: "Luc", points: 41 },
+      { name: "Clément", points: 28 },
+      { name: "Alexandre", points: 18 },
+      { name: "Laura", points: 9 },
+      { name: "Hamed", points: 4 }
+    ]
+  },
+  {
+    title: "8. Qui pourrait devenir président de la République…",
+    answers: [
+      { name: "Luc", points: 42 },
+      { name: "Laura", points: 31 },
+      { name: "Alexandre", points: 14 },
+      { name: "Clément", points: 9 },
+      { name: "Laurine", points: 4 }
+    ]
+  },
+  {
+    title: "9. Qui est le plus mauvais perdant ?",
+    answers: [
+      { name: "Luc", points: 40 },
+      { name: "Hamed", points: 29 },
+      { name: "Alexandre", points: 17 },
+      { name: "Emeline", points: 10 },
+      { name: "Laura", points: 4 }
+    ]
+  },
+  {
+    title: "10. Qui est le plus susceptible de finir à l’hôpital…",
+    answers: [
+      { name: "Clément", points: 39 },
+      { name: "Emeline", points: 31 },
+      { name: "Hamed", points: 17 },
+      { name: "Luc", points: 9 },
+      { name: "Laurine", points: 4 }
+    ]
+  }
+];
+
+let currentQuestion = 0;
+let score1 = 0;
+let score2 = 0;
+let currentTeam = 1;
+
+function init() {
+  const nav = document.getElementById('nav');
+  questions.forEach((_, i) => {
+    const btn = document.createElement('button');
+    btn.textContent = i + 1;
+    btn.onclick = () => showQuestion(i);
+    nav.appendChild(btn);
+  });
+  showQuestion(0);
+}
+
+function showQuestion(index) {
+  currentQuestion = index;
+  document.querySelectorAll('.question-nav button').forEach((b, i) => {
+    b.classList.toggle('active', i === index);
+  });
+  document.getElementById('questionTitle').textContent = questions[index].title;
+  
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  questions[index].answers.forEach((ans, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot hidden';
+    slot.innerHTML = `
+      <div class="place">${i + 1}</div>
+      <div class="content">${ans.name}</div>
+      <div class="points">${ans.points}</div>
+    `;
+    slot.onclick = () => reveal(slot, ans.points);
+    board.appendChild(slot);
+  });
+}
+
+function reveal(slot, points) {
+  if (slot.classList.contains('revealed')) return;
+  slot.classList.remove('hidden');
+  slot.classList.add('revealed');
+  
+  if (currentTeam === 1) {
+    score1 += points;
+    document.getElementById('score1').textContent = score1;
+  } else {
+    score2 += points;
+    document.getElementById('score2').textContent = score2;
+  }
+}
+
+function resetScores() {
+  score1 = 0;
+  score2 = 0;
+  document.getElementById('score1').textContent = 0;
+  document.getElementById('score2').textContent = 0;
+}
+
+document.getElementById('score1').parentElement.onclick = () => currentTeam = 1;
+document.getElementById('score2').parentElement.onclick = () => currentTeam = 2;
+
+init();
+</script>
+</body>
+</html>
